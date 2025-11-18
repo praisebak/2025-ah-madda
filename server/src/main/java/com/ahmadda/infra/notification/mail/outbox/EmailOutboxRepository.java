@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, Long> {
 
+    void deleteAllByIdInBatch(final Iterable<Long> ids);
+
     Optional<EmailOutbox> findTopBySubjectAndBodyOrderByCreatedAtDesc(final String subject, final String body);
 
     /**

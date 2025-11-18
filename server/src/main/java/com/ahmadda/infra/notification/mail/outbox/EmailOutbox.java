@@ -59,4 +59,8 @@ public class EmailOutbox {
 
         return new EmailOutbox(subject, body, now, now);
     }
+
+    public void lock() {
+        this.lockedAt = LocalDateTime.now();
+    }
 }

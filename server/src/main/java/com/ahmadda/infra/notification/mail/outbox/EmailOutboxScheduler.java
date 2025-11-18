@@ -40,6 +40,7 @@ public class EmailOutboxScheduler {
         List<EmailOutbox> failedOutboxes = emailOutboxFinder.getEmailOutboxes();
 
         Set<Long> outboxDeleteIds = new HashSet<>();
+        Set<Long> processedOutboxIds = new HashSet<>();
 
         for (EmailOutbox outbox : failedOutboxes) {
             distributedLockKeeper.executeWithLock(
@@ -56,10 +57,42 @@ public class EmailOutboxScheduler {
                                 .map(EmailOutboxRecipient::getRecipientEmail)
                                 .toList();
                         emailSender.sendEmails(recipientEmails, outbox.getSubject(), outbox.getBody());
+                        processedOutboxIds.add(outbox.getId());
                     }
             );
         }
 
-        emailOutboxRepository.deleteAllById(outboxDeleteIds);
+        if (!processedOutboxIds.isEmpty()) {
+            emailOutboxRecipientRepository.deleteAllByEmailOutboxIdIn(processedOutboxIds);
+        }
+
+        outboxDeleteIds.addAll(processedOutboxIds);
+
+        if (!outboxDeleteIds.isEmpty()) {
+            emailOutboxRepository.deleteAllByIdInBatch(outboxDeleteIds);
+        }
+    }
+
+    @Transactional
+    @Scheduled(fixedRate = 60 * 1000)
+    public void resendFailedEmails() {
+        List<EmailOutbox> failedOutboxes = emailOutboxFinder.getEmailOutboxes();
+
+        for (EmailOutbox outbox : failedOutboxes) {
+            List<EmailOutboxRecipient> recipients =
+                    emailOutboxRecipientRepository.findAllByEmailOutboxId(outbox.getId());
+
+            if (recipients.isEmpty()) {
+                emailOutboxRepository.delete(outbox);
+                continue;
+            }
+
+            outbox.lock();
+
+            List<String> recipientEmails = recipients.stream()
+                    .map(EmailOutboxRecipient::getRecipientEmail)
+                    .toList();
+            emailSender.sendEmails(recipientEmails, outbox.getSubject(), outbox.getBody());
+        }
     }
 }
