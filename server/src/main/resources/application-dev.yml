@@ -53,3 +53,6 @@ aws:
   s3:
     bucket: ${aws.dev.s3.bucket}
     folder: ${aws.dev.s3.folder}
+
+redis:
+  

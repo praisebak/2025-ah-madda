@@ -4,7 +4,9 @@ import com.ahmadda.infra.notification.mail.outbox.EmailOutbox;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRecipient;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRecipientRepository;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRepository;
+import com.ahmadda.infra.notification.mail.outbox.event.PendingOutboxEventPayload;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -17,7 +19,7 @@ public class OutboxEmailSender implements EmailSender {
 
     private final EmailOutboxRepository emailOutboxRepository;
     private final EmailOutboxRecipientRepository emailOutboxRecipientRepository;
-    private final EmailSender delegate;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -26,17 +28,23 @@ public class OutboxEmailSender implements EmailSender {
         List<EmailOutboxRecipient> recipients = recipientEmails.stream()
                 .map(email -> EmailOutboxRecipient.create(outbox, email))
                 .toList();
-        emailOutboxRepository.save(outbox);
+
+        EmailOutbox emailOutbox = emailOutboxRepository.save(outbox);
         emailOutboxRecipientRepository.saveAll(recipients);
 
-        registerAfterCommitSend(recipientEmails, subject, body);
+        registerAfterCommitSend(emailOutbox.getId(), recipientEmails, subject, body);
     }
 
-    private void registerAfterCommitSend(final List<String> recipientEmails, final String subject, final String body) {
+    private void registerAfterCommitSend(
+            final Long id,
+            final List<String> recipientEmails,
+            final String subject,
+            final String body
+    ) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                delegate.sendEmails(recipientEmails, subject, body);
+                eventPublisher.publishEvent(new PendingOutboxEventPayload(id, recipientEmails, subject, body));
             }
         });
     }
