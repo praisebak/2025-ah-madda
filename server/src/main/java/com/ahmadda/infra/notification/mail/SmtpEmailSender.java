@@ -18,7 +18,7 @@ public class SmtpEmailSender implements EmailSender {
     private final EmailOutboxSuccessHandler emailOutboxSuccessHandler;
 
     @Override
-    public void sendEmails(final List<String> recipientEmails, final String subject, final String body) {
+    public void sendMail(final List<String> recipientEmails, final String subject, final String body) {
         if (recipientEmails.isEmpty()) {
             return;
         }

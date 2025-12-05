@@ -49,7 +49,7 @@ class OutboxEmailSenderTest extends IntegrationTest {
         var body = "body";
 
         // when // then
-        assertThatThrownBy(() -> sut.sendEmails(recipients, subject, body))
+        assertThatThrownBy(() -> sut.sendMail(recipients, subject, body))
                 .isInstanceOf(IllegalTransactionStateException.class);
 
         if (!TestTransaction.isActive()) {
@@ -65,7 +65,7 @@ class OutboxEmailSenderTest extends IntegrationTest {
         var body = "body";
 
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
         var savedOutboxes = emailOutboxRepository.findAll();
@@ -96,16 +96,16 @@ class OutboxEmailSenderTest extends IntegrationTest {
         var body = "body";
 
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
-        verify(emailSender, never()).sendEmails(anyList(), anyString(), anyString());
+        verify(emailSender, never()).sendMail(anyList(), anyString(), anyString());
 
         // afterCommit 트리거
         TestTransaction.flagForCommit();
         TestTransaction.end();
 
         // 커밋 후 delegate 호출 확인
-        verify(emailSender, times(1)).sendEmails(recipients, subject, body);
+        verify(emailSender, times(1)).sendMail(recipients, subject, body);
     }
 }

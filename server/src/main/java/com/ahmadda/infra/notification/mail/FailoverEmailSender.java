@@ -17,8 +17,8 @@ public class FailoverEmailSender implements EmailSender {
     @Override
     @Async
     @CircuitBreaker(name = "primaryEmail", fallbackMethod = "sendEmailsWithSecondary")
-    public void sendEmails(final List<String> recipientEmails, final String subject, final String body) {
-        primaryEmailSender.sendEmails(recipientEmails, subject, body);
+    public void sendMail(final List<String> recipientEmails, final String subject, final String body) {
+        primaryEmailSender.sendMail(recipientEmails, subject, body);
     }
 
     public void sendEmailsWithSecondary(
@@ -33,6 +33,6 @@ public class FailoverEmailSender implements EmailSender {
                 cause.getMessage(),
                 cause
         );
-        secondaryEmailSender.sendEmails(recipientEmails, subject, body);
+        secondaryEmailSender.sendMail(recipientEmails, subject, body);
     }
 }

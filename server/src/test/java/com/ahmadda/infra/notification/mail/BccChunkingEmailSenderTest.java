@@ -31,10 +31,10 @@ class BccChunkingEmailSenderTest {
         var body = "본문 내용";
 
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
-        verify(delegate, times(1)).sendEmails(recipients, subject, body);
+        verify(delegate, times(1)).sendMail(recipients, subject, body);
     }
 
     @Test
@@ -45,10 +45,10 @@ class BccChunkingEmailSenderTest {
         var body = "본문 내용";
 
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
-        verify(delegate, times(3)).sendEmails(anyList(), any(), any());
+        verify(delegate, times(3)).sendMail(anyList(), any(), any());
     }
 
     private List<String> createRecipientEmails(int count) {

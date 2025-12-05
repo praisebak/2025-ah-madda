@@ -9,8 +9,6 @@ import java.util.Optional;
 
 public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, Long> {
 
-    void deleteAllByIdInBatch(final Iterable<Long> ids);
-
     Optional<EmailOutbox> findTopBySubjectAndBodyOrderByCreatedAtDesc(final String subject, final String body);
 
     /**
@@ -27,6 +25,7 @@ public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, Long> 
             where o.locked_at < :threshold
             order by o.email_outbox_id
             limit 50
+            for update skip locked
             """, nativeQuery = true)
     List<EmailOutbox> findAndLockExpiredOutboxes(final LocalDateTime threshold);
 }

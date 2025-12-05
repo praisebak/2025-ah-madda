@@ -15,6 +15,11 @@ spring:
       s3:
         region: ap-northeast-2
 
+  data:
+    redis:
+      host: localhost
+      port: 36379
+
 jwt:
   access:
     secret-key: ${jwt.local.access.secret-key}
@@ -58,3 +63,4 @@ aws:
 logging:
   level:
     org.springframework.test.context.cache: DEBUG
+

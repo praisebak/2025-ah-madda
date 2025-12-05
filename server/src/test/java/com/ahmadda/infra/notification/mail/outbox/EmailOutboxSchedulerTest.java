@@ -45,7 +45,7 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         sut.resendFailedEmails();
 
         // then
-        verify(emailSender).sendEmails(
+        verify(emailSender).sendMail(
                 eq(List.of("a@test.com", "b@test.com")),
                 eq("테스트 제목"),
                 eq("본문 내용")
@@ -102,12 +102,12 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         sut.resendFailedEmails();
 
         // then
-        verify(emailSender).sendEmails(
+        verify(emailSender).sendMail(
                 eq(List.of("expired@test.com")),
                 eq("제목1"),
                 eq("본문1")
         );
-        verify(emailSender, never()).sendEmails(
+        verify(emailSender, never()).sendMail(
                 eq(List.of("fresh@test.com")),
                 eq("제목2"),
                 eq("본문2")

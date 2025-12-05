@@ -1,15 +1,13 @@
 package com.ahmadda.infra.notification.mail.outbox;
 
-import com.ahmadda.application.lock.DistributedLockKeeper;
 import com.ahmadda.infra.notification.mail.EmailSender;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 @Component
 public class EmailOutboxScheduler {
@@ -17,66 +15,25 @@ public class EmailOutboxScheduler {
     private final EmailSender emailSender;
     private final EmailOutboxRepository emailOutboxRepository;
     private final EmailOutboxRecipientRepository emailOutboxRecipientRepository;
-    private final DistributedLockKeeper distributedLockKeeper;
-    private final EmailOutboxFinder emailOutboxFinder;
+
+    private static final int SOFT_LOCK_TTL_MINUTES = 5;
 
     public EmailOutboxScheduler(
             @Qualifier("failoverEmailSender") final EmailSender emailSender,
             final EmailOutboxRepository emailOutboxRepository,
-            final EmailOutboxRecipientRepository emailOutboxRecipientRepository,
-            final DistributedLockKeeper distributedLockKeeper,
-            final EmailOutboxFinder emailOutboxFinder
+            final EmailOutboxRecipientRepository emailOutboxRecipientRepository
     ) {
         this.emailSender = emailSender;
         this.emailOutboxRepository = emailOutboxRepository;
         this.emailOutboxRecipientRepository = emailOutboxRecipientRepository;
-        this.distributedLockKeeper = distributedLockKeeper;
-        this.emailOutboxFinder = emailOutboxFinder;
     }
 
     @Transactional
     @Scheduled(fixedRate = 60 * 1000)
     public void resendFailedEmails() {
-        List<EmailOutbox> failedOutboxes = emailOutboxFinder.getEmailOutboxes();
-
-        Set<Long> outboxDeleteIds = new HashSet<>();
-        Set<Long> processedOutboxIds = new HashSet<>();
-
-        for (EmailOutbox outbox : failedOutboxes) {
-            distributedLockKeeper.executeWithLock(
-                    "ALARM_OUTBOX_LOCK" + outbox.getId(), 60, 60, () -> {
-                        List<EmailOutboxRecipient> recipients =
-                                emailOutboxRecipientRepository.findAllByEmailOutboxId(outbox.getId());
-
-                        if (recipients.isEmpty()) {
-                            outboxDeleteIds.add(outbox.getId());
-                            return;
-                        }
-
-                        List<String> recipientEmails = recipients.stream()
-                                .map(EmailOutboxRecipient::getRecipientEmail)
-                                .toList();
-                        emailSender.sendEmails(recipientEmails, outbox.getSubject(), outbox.getBody());
-                        processedOutboxIds.add(outbox.getId());
-                    }
-            );
-        }
-
-        if (!processedOutboxIds.isEmpty()) {
-            emailOutboxRecipientRepository.deleteAllByEmailOutboxIdIn(processedOutboxIds);
-        }
-
-        outboxDeleteIds.addAll(processedOutboxIds);
-
-        if (!outboxDeleteIds.isEmpty()) {
-            emailOutboxRepository.deleteAllByIdInBatch(outboxDeleteIds);
-        }
-    }
-
-    @Transactional
-    @Scheduled(fixedRate = 60 * 1000)
-    public void resendFailedEmails() {
-        List<EmailOutbox> failedOutboxes = emailOutboxFinder.getEmailOutboxes();
+        LocalDateTime threshold = LocalDateTime.now()
+                .minusMinutes(SOFT_LOCK_TTL_MINUTES);
+        List<EmailOutbox> failedOutboxes = emailOutboxRepository.findAndLockExpiredOutboxes(threshold);
 
         for (EmailOutbox outbox : failedOutboxes) {
             List<EmailOutboxRecipient> recipients =
@@ -92,7 +49,7 @@ public class EmailOutboxScheduler {
             List<String> recipientEmails = recipients.stream()
                     .map(EmailOutboxRecipient::getRecipientEmail)
                     .toList();
-            emailSender.sendEmails(recipientEmails, outbox.getSubject(), outbox.getBody());
+            emailSender.sendMail(recipientEmails, outbox.getSubject(), outbox.getBody());
         }
     }
 }

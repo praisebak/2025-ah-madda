@@ -35,6 +35,6 @@ public class EmailNotifierAdapter implements EmailNotifier {
         String body = reminderEmail.payload()
                 .renderBody(templateEngine, notificationProperties.getRedirectUrlPrefix());
 
-        emailSender.sendEmails(recipientEmails, subject, body);
+        emailSender.sendMail(recipientEmails, subject, body);
     }
 }

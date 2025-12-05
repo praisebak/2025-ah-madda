@@ -4,13 +4,16 @@ import com.ahmadda.infra.notification.config.NotificationProperties;
 import com.ahmadda.infra.notification.mail.BccChunkingEmailSender;
 import com.ahmadda.infra.notification.mail.EmailSender;
 import com.ahmadda.infra.notification.mail.FailoverEmailSender;
+import com.ahmadda.infra.notification.mail.MailStreamConsumer;
 import com.ahmadda.infra.notification.mail.NoopEmailSender;
 import com.ahmadda.infra.notification.mail.OutboxEmailSender;
 import com.ahmadda.infra.notification.mail.RetryableEmailSender;
 import com.ahmadda.infra.notification.mail.SmtpEmailSender;
+import com.ahmadda.infra.notification.mail.outbox.EmailMessagePublisher;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRecipientRepository;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRepository;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxSuccessHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.resilience4j.retry.RetryRegistry;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,9 +32,13 @@ public class MailConfig {
     public EmailSender outboxEmailSender(
             final EmailOutboxRepository emailOutboxRepository,
             final EmailOutboxRecipientRepository emailOutboxRecipientRepository,
-            @Qualifier("failoverEmailSender") final EmailSender failoverEmailSender
+            final EmailMessagePublisher emailMessagePublisher
     ) {
-        return new OutboxEmailSender(emailOutboxRepository, emailOutboxRecipientRepository, failoverEmailSender);
+        return new OutboxEmailSender(
+                emailOutboxRepository,
+                emailOutboxRecipientRepository,
+                emailMessagePublisher
+        );
     }
 
     @Bean
@@ -89,5 +96,13 @@ public class MailConfig {
         }
 
         return sender;
+    }
+
+    @Bean
+    public MailStreamConsumer emailStreamConsumer(
+            @Qualifier("failoverEmailSender") final EmailSender failoverEmailSender,
+            final ObjectMapper objectMapper
+    ) {
+        return new MailStreamConsumer(failoverEmailSender, objectMapper);
     }
 }

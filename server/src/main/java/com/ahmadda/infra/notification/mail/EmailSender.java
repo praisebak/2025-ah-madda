@@ -4,5 +4,5 @@ import java.util.List;
 
 public interface EmailSender {
 
-    void sendEmails(final List<String> recipientEmails, final String subject, final String body);
+    void sendMail(final List<String> recipientEmails, final String subject, final String body);
 }

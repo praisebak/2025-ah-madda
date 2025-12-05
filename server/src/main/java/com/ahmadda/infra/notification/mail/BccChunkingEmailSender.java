@@ -11,12 +11,12 @@ public class BccChunkingEmailSender implements EmailSender {
     private final int maxBcc;
 
     @Override
-    public void sendEmails(final List<String> recipientEmails, final String subject, final String body) {
+    public void sendMail(final List<String> recipientEmails, final String subject, final String body) {
         for (int i = 0; i < recipientEmails.size(); i += maxBcc) {
             int end = Math.min(i + maxBcc, recipientEmails.size());
             List<String> chunk = recipientEmails.subList(i, end);
 
-            delegate.sendEmails(chunk, subject, body);
+            delegate.sendMail(chunk, subject, body);
         }
     }
 }
