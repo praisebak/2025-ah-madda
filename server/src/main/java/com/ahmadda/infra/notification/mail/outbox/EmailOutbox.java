@@ -33,16 +33,19 @@ public class EmailOutbox {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    private Long sendId;
+
     private EmailOutbox(
             final String subject,
             final String body,
             final LocalDateTime lockedAt,
-            final LocalDateTime createdAt
+            final LocalDateTime createdAt, Long sendId
     ) {
         this.subject = subject;
         this.body = body;
         this.lockedAt = lockedAt;
         this.createdAt = createdAt;
+        this.sendId = sendId;
     }
 
     public static EmailOutbox create(
@@ -51,13 +54,23 @@ public class EmailOutbox {
             final LocalDateTime lockedAt,
             final LocalDateTime createdAt
     ) {
-        return new EmailOutbox(subject, body, lockedAt, createdAt);
+        return new EmailOutbox(subject, body, lockedAt, createdAt, -1L);
+    }
+
+    public static EmailOutbox create(
+            final String subject,
+            final String body,
+            final LocalDateTime lockedAt,
+            final LocalDateTime createdAt,
+            final Long sendId
+    ) {
+        return new EmailOutbox(subject, body, lockedAt, createdAt, sendId);
     }
 
     public static EmailOutbox createNow(final String subject, final String body) {
         LocalDateTime now = LocalDateTime.now();
 
-        return new EmailOutbox(subject, body, now, now);
+        return new EmailOutbox(subject, body, now, now, -1L);
     }
 
     public void lock() {

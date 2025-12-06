@@ -36,10 +36,10 @@ class RetryableEmailSenderTest {
     @Test
     void 첫번째_시도에_성공하면_재시도하지_않는다() {
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
-        verify(delegate, times(1)).sendEmails(recipients, subject, body);
+        verify(delegate, times(1)).sendMail(recipients, subject, body);
     }
 
     @Test
@@ -51,13 +51,13 @@ class RetryableEmailSenderTest {
         doThrow(ex)
                 .doNothing()
                 .when(delegate)
-                .sendEmails(recipients, subject, body);
+                .sendMail(recipients, subject, body);
 
         // when
-        sut.sendEmails(recipients, subject, body);
+        sut.sendMail(recipients, subject, body);
 
         // then
-        verify(delegate, times(2)).sendEmails(recipients, subject, body);
+        verify(delegate, times(2)).sendMail(recipients, subject, body);
     }
 
     @Test
@@ -68,12 +68,12 @@ class RetryableEmailSenderTest {
 
         doThrow(ex)
                 .when(delegate)
-                .sendEmails(recipients, subject, body);
+                .sendMail(recipients, subject, body);
 
         // when & then
-        assertThatThrownBy(() -> sut.sendEmails(recipients, subject, body))
+        assertThatThrownBy(() -> sut.sendMail(recipients, subject, body))
                 .isInstanceOf(MailSendException.class);
 
-        verify(delegate, times(3)).sendEmails(recipients, subject, body);
+        verify(delegate, times(3)).sendMail(recipients, subject, body);
     }
 }

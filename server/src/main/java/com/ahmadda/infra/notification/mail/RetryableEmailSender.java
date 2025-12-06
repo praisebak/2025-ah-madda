@@ -35,10 +35,10 @@ public class RetryableEmailSender implements EmailSender {
     }
 
     @Override
-    public void sendEmails(final List<String> recipientEmails, final String subject, final String body) {
+    public void sendMail(final List<String> recipientEmails, final String subject, final String body) {
         Runnable runnable = Retry.decorateRunnable(
                 retry,
-                () -> delegate.sendEmails(recipientEmails, subject, body)
+                () -> delegate.sendMail(recipientEmails, subject, body)
         );
 
         try {

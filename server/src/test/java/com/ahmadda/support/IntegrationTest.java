@@ -42,5 +42,4 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected RandomCodeGenerator randomCodeGenerator;
-
 }

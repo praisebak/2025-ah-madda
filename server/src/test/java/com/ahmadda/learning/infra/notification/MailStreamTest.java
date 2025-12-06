@@ -33,7 +33,7 @@ class MailStreamTest {
         String subject = "subject";
         String body = "body";
 
-        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body);
+        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, sendId);
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(5))

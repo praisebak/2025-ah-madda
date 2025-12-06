@@ -5,7 +5,8 @@ import java.util.List;
 public record EmailMessage(
         List<String> recipientEmails,
         String subject,
-        String body
+        String body,
+        Long sendId
 ) {
 
 }
