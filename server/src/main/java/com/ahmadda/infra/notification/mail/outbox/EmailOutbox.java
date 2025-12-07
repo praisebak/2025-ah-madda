@@ -33,19 +33,21 @@ public class EmailOutbox {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    private Long sendId;
+    @Column(nullable = false, length = 36, updatable = false)
+    private String idempotencyKey = "";
 
     private EmailOutbox(
             final String subject,
             final String body,
             final LocalDateTime lockedAt,
-            final LocalDateTime createdAt, Long sendId
+            final LocalDateTime createdAt
     ) {
         this.subject = subject;
         this.body = body;
         this.lockedAt = lockedAt;
         this.createdAt = createdAt;
-        this.sendId = sendId;
+        this.idempotencyKey = java.util.UUID.randomUUID()
+                .toString();
     }
 
     public static EmailOutbox create(
@@ -54,23 +56,13 @@ public class EmailOutbox {
             final LocalDateTime lockedAt,
             final LocalDateTime createdAt
     ) {
-        return new EmailOutbox(subject, body, lockedAt, createdAt, -1L);
-    }
-
-    public static EmailOutbox create(
-            final String subject,
-            final String body,
-            final LocalDateTime lockedAt,
-            final LocalDateTime createdAt,
-            final Long sendId
-    ) {
-        return new EmailOutbox(subject, body, lockedAt, createdAt, sendId);
+        return new EmailOutbox(subject, body, lockedAt, createdAt);
     }
 
     public static EmailOutbox createNow(final String subject, final String body) {
         LocalDateTime now = LocalDateTime.now();
 
-        return new EmailOutbox(subject, body, now, now, -1L);
+        return new EmailOutbox(subject, body, now, now);
     }
 
     public void lock() {

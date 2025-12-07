@@ -2,6 +2,7 @@ package com.ahmadda.infra.notification.mail;
 
 import com.ahmadda.infra.notification.mail.dto.EmailStreamMessage;
 import com.ahmadda.infra.notification.mail.mq.RedisStreamKey;
+import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -19,15 +20,18 @@ public class MailStreamConsumer implements StreamListener<String, MapRecord<Stri
     private final EmailSender emailSender;
     private final ObjectMapper objectMapper;
     private final StringRedisTemplate redisTemplate;
+    private final EmailOutboxRepository emailOutboxRepository;
 
     public MailStreamConsumer(
             final EmailSender emailSender,
             final ObjectMapper objectMapper,
-            final StringRedisTemplate redisTemplate
+            final StringRedisTemplate redisTemplate,
+            EmailOutboxRepository emailOutboxRepository
     ) {
         this.emailSender = emailSender;
         this.objectMapper = objectMapper;
         this.redisTemplate = redisTemplate;
+        this.emailOutboxRepository = emailOutboxRepository;
     }
 
     @SneakyThrows
@@ -36,34 +40,37 @@ public class MailStreamConsumer implements StreamListener<String, MapRecord<Stri
         String messageBody = message.getValue()
                 .get("message");
         EmailStreamMessage emailMessage = objectMapper.readValue(messageBody, EmailStreamMessage.class);
-        Long mailSendId = getMailSendId(emailMessage);
-        String duplicateCheckKey = "mail:processed:" + mailSendId;
+        String duplicateCheckKey = emailMessage.getDuplicateKey();
 
         try {
-            if (lockWithExpireAtomic(duplicateCheckKey)) {
+            if (isAlreadyLocked(duplicateCheckKey)) {
                 ack(message);
                 return;
             }
 
-            emailSender.sendMail(emailMessage.recipientEmails(), emailMessage.subject(), emailMessage.body());
+            emailSender.sendMail(emailMessage.getRecipientEmails(), emailMessage.getSubject(), emailMessage.getBody());
 
-            extendAlreadySentLock(mailSendId);
+            extendAlreadySentLock(duplicateCheckKey);
             ack(message);
+            
+            emailOutboxRepository.deleteById(emailMessage.getOutboxId());
         } catch (Exception e) {
-            redisTemplate.delete(duplicateCheckKey);
+            unlock(duplicateCheckKey);
+
+            throw e;
         }
     }
 
-    private void extendAlreadySentLock(Long mailSendId) {
+    private void unlock(String duplicateCheckKey) {
+        redisTemplate.delete(duplicateCheckKey);
+    }
+
+    private void extendAlreadySentLock(String duplicateCheckKey) {
         redisTemplate.opsForValue()
-                .set(String.valueOf(mailSendId), "DONE", Duration.ofDays(1));
+                .set(duplicateCheckKey, "DONE", Duration.ofDays(1));
     }
 
-    private Long getMailSendId(EmailStreamMessage emailMessage) {
-        return emailMessage.sendId();
-    }
-
-    private boolean lockWithExpireAtomic(String key) {
+    private boolean isAlreadyLocked(String key) {
         return Boolean.TRUE.equals(redisTemplate.opsForValue()
                 .setIfAbsent(key, "DONE", Duration.ofMinutes(5)));
     }

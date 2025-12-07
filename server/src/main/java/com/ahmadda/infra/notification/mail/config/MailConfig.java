@@ -21,6 +21,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
@@ -101,8 +102,10 @@ public class MailConfig {
     @Bean
     public MailStreamConsumer emailStreamConsumer(
             @Qualifier("failoverEmailSender") final EmailSender failoverEmailSender,
-            final ObjectMapper objectMapper
+            final ObjectMapper objectMapper,
+            final StringRedisTemplate redisTemplate,
+            final EmailOutboxRepository emailOutboxRepository
     ) {
-        return new MailStreamConsumer(failoverEmailSender, objectMapper);
+        return new MailStreamConsumer(failoverEmailSender, objectMapper, redisTemplate, emailOutboxRepository);
     }
 }

@@ -30,17 +30,18 @@ public class OutboxEmailSender implements EmailSender {
         emailOutboxRepository.save(outbox);
         emailOutboxRecipientRepository.saveAll(recipients);
 
-        registerAfterCommitSend(recipientEmails, subject, body, outbox.getSendId());
+        registerAfterCommitSend(recipientEmails, subject, body, outbox.getId(), outbox.getIdempotencyKey());
     }
 
     private void registerAfterCommitSend(
             final List<String> recipientEmails, final String subject, final String body,
-            final Long sendId
+            final Long sendId,
+            String idempotencyKey
     ) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, sendId);
+                emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, sendId, idempotencyKey);
             }
         });
     }

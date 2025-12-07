@@ -6,7 +6,8 @@ public record EmailMessage(
         List<String> recipientEmails,
         String subject,
         String body,
-        Long sendId
+        Long outboxId,
+        String duplicateKey
 ) {
 
 }

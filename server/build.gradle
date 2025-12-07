@@ -56,6 +56,9 @@ dependencies {
     implementation 'ca.pjer:logback-awslogs-appender:1.6.0'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.9'
 
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'com.github.joon6093.jpa-nplus1-detector:detector-test:3.1.0'

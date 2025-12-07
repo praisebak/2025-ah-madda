@@ -6,6 +6,7 @@ import lombok.Getter;
 public enum RedisStreamKey {
 
     EMAIL_STREAM_KEY("stream:mail"),
+    EMAIL_DUPLICATE_CHECK_PREFIX("mail:processed:"),
     EMAIL_GROUP_KEY("group:mail");
 
     private final String string;

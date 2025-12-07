@@ -33,13 +33,13 @@ class MailStreamTest {
         String subject = "subject";
         String body = "body";
 
-        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, sendId);
+        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, 1L);
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(5))
                 .pollInterval(Duration.ofMillis(100))
                 .untilAsserted(() -> {
-                    verify(noopEmailSender, times(1)).sendMail(
+                    verify(emailSender, times(1)).sendMail(
                             eq(recipientEmails),
                             eq(subject),
                             eq(body)

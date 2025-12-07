@@ -2,7 +2,7 @@ spring:
   data:
     redis:
       host: localhost
-      port: 36379
+      port: 6379
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -17,12 +17,14 @@ spring:
         detector:
           enabled: true
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
 
   cloud:
     aws:
       s3:
         region: ${aws.local.s3.region}
+  flyway:
+    enabled: false
 
 jwt:
   access:
@@ -51,6 +53,7 @@ notification:
 
 mail:
   noop: true
+  min-idle-time: 10000
 
 push:
   noop: true
@@ -63,3 +66,4 @@ aws:
     noop: true
     bucket: ${aws.local.s3.bucket}
     folder: ${aws.local.s3.folder}
+

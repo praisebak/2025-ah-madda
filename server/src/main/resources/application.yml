@@ -92,6 +92,12 @@ management:
       exposure:
         include:
           - health
+          - info
+          - prometheus
+          - metrics
+      endpoint:
+        prometheus:
+          enabled: true
     jmx:
       exposure:
         exclude: '*'
