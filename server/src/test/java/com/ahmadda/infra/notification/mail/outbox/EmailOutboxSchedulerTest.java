@@ -42,7 +42,7 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         emailOutboxRecipientRepository.saveAll(recipients);
 
         // when
-        sut.resendFailedEmails();
+        sut.resendEmails();
 
         // then
         verify(emailSender).sendMail(
@@ -66,7 +66,7 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         emailOutboxRepository.save(outbox);
 
         // when
-        sut.resendFailedEmails();
+        sut.resendEmails();
 
         // then
         var remaining = emailOutboxRepository.findAll();
@@ -99,7 +99,7 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         emailOutboxRecipientRepository.saveAll(List.of(expiredRecipient, freshRecipient));
 
         // when
-        sut.resendFailedEmails();
+        sut.resendEmails();
 
         // then
         verify(emailSender).sendMail(
@@ -131,7 +131,7 @@ class EmailOutboxSchedulerTest extends IntegrationTest {
         var before = outbox.getLockedAt();
 
         // when
-        sut.resendFailedEmails();
+        sut.resendEmails();
 
         // then
         var updated = emailOutboxRepository.findById(outbox.getId())

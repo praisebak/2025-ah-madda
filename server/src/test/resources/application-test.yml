@@ -18,7 +18,7 @@ spring:
   data:
     redis:
       host: localhost
-      port: 36379
+      port: 6379
 
 jwt:
   access:

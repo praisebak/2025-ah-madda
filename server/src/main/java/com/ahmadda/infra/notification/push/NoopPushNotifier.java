@@ -27,13 +27,12 @@ public class NoopPushNotifier implements PushNotifier {
             final Object recipients,
             final PushNotificationPayload pushNotificationPayload
     ) {
-        throw new RuntimeException("테스트를 위한 noop 메시지 발행");
-//        log.info(
-//                "[Noop Push] To: {} | Title: {} | Body: {} | Event ID: {}",
-//                recipients,
-//                pushNotificationPayload.title(),
-//                pushNotificationPayload.body(),
-//                pushNotificationPayload.eventId()
-//        );
+        log.info(
+                "[Noop Push] To: {} | Title: {} | Body: {} | Event ID: {}",
+                recipients,
+                pushNotificationPayload.title(),
+                pushNotificationPayload.body(),
+                pushNotificationPayload.eventId()
+        );
     }
 }

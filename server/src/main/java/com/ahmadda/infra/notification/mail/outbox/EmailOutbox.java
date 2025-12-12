@@ -1,15 +1,19 @@
 package com.ahmadda.infra.notification.mail.outbox;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -35,6 +39,9 @@ public class EmailOutbox {
 
     @Column(nullable = false, length = 36, updatable = false)
     private String idempotencyKey = "";
+
+    @OneToMany(mappedBy = "emailOutbox", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private final List<EmailOutboxRecipient> recipients = new ArrayList<>();
 
     private EmailOutbox(
             final String subject,

@@ -1,39 +1,34 @@
 package com.ahmadda.infra.notification.mail.outbox;
 
-import com.ahmadda.infra.notification.mail.EmailSender;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
 public class EmailOutboxScheduler {
 
-    private final EmailSender emailSender;
+    private static final int SOFT_LOCK_TTL_MINUTES = 1;
+
     private final EmailOutboxRepository emailOutboxRepository;
     private final EmailOutboxRecipientRepository emailOutboxRecipientRepository;
-
-    private static final int SOFT_LOCK_TTL_MINUTES = 5;
+    private final EmailMessagePublisher emailMessagePublisher;
 
     public EmailOutboxScheduler(
-            @Qualifier("failoverEmailSender") final EmailSender emailSender,
             final EmailOutboxRepository emailOutboxRepository,
-            final EmailOutboxRecipientRepository emailOutboxRecipientRepository
+            final EmailOutboxRecipientRepository emailOutboxRecipientRepository,
+            EmailMessagePublisher emailMessagePublisher
     ) {
-        this.emailSender = emailSender;
         this.emailOutboxRepository = emailOutboxRepository;
         this.emailOutboxRecipientRepository = emailOutboxRecipientRepository;
+        this.emailMessagePublisher = emailMessagePublisher;
     }
 
     @Transactional
     @Scheduled(fixedRate = 60 * 1000)
-    public void resendFailedEmails() {
-        LocalDateTime threshold = LocalDateTime.now()
-                .minusMinutes(SOFT_LOCK_TTL_MINUTES);
-        List<EmailOutbox> failedOutboxes = emailOutboxRepository.findAndLockExpiredOutboxes(threshold);
+    public void resendEmails() {
+        List<EmailOutbox> failedOutboxes = emailOutboxRepository.findLimitedOutbox();
 
         for (EmailOutbox outbox : failedOutboxes) {
             List<EmailOutboxRecipient> recipients =
@@ -44,12 +39,17 @@ public class EmailOutboxScheduler {
                 continue;
             }
 
-            outbox.lock();
-
             List<String> recipientEmails = recipients.stream()
                     .map(EmailOutboxRecipient::getRecipientEmail)
                     .toList();
-            emailSender.sendMail(recipientEmails, outbox.getSubject(), outbox.getBody());
+
+            emailMessagePublisher.publishMailMessage(
+                    recipientEmails,
+                    outbox.getSubject(),
+                    outbox.getBody(),
+                    outbox.getId(),
+                    outbox.getIdempotencyKey()
+            );
         }
     }
 }

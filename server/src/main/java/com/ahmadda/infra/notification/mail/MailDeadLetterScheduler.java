@@ -15,6 +15,7 @@ import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -29,10 +30,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MailDeadLetterScheduler {
 
-    private static final String GROUP_NAME = "group-email";
+    private static final String GROUP_NAME = RedisStreamKey.EMAIL_GROUP_KEY.getString();
     private static final String SCHEDULER_CONSUMER_NAME = "dlq-processor";
-    private static final int MAX_RETRY_COUNT = 3;
     private static final String STREAM_KEY = RedisStreamKey.EMAIL_STREAM_KEY.getString();
+    private static final int MAX_RETRY_COUNT = 3;
 
     private final MailStreamConsumer mailStreamConsumer;
     private final StringRedisTemplate redisTemplate;
@@ -40,7 +41,8 @@ public class MailDeadLetterScheduler {
     private final ObjectMapper objectMapper;
     private final EmailOutboxRepository emailOutboxRepository;
 
-    @Scheduled(fixedDelay = 60000)
+    @Scheduled(fixedDelay = 6000)
+    @Transactional
     public void processPendingMessages() {
         PendingMessages pendingMessages = redisTemplate.opsForStream()
                 .pending(STREAM_KEY, GROUP_NAME, Range.unbounded(), 10);
@@ -55,17 +57,17 @@ public class MailDeadLetterScheduler {
     }
 
     private void processPendingMessage(final PendingMessage pendingMessage) {
-        if (pendingMessage.getTotalDeliveryCount() >= MAX_RETRY_COUNT) {
+        if (pendingMessage.getTotalDeliveryCount() > MAX_RETRY_COUNT) {
             handleDeadLetter(pendingMessage);
             return;
         }
 
-        int totalDeliveryCount = (int) pendingMessage.getTotalDeliveryCount();
-        claimMessages(pendingMessage, totalDeliveryCount);
+        int retryCount = (int) pendingMessage.getTotalDeliveryCount();
+        claimMessages(pendingMessage, retryCount);
 
         log.info(
                 "메시지 재시도 처리 (Count: {}): ID={}",
-                totalDeliveryCount,
+                retryCount,
                 pendingMessage.getId()
         );
     }
@@ -80,6 +82,7 @@ public class MailDeadLetterScheduler {
                         pendingMessage.getId()
                 );
 
+        log.info("알림 데드레터 재시도 시작");
         for (MapRecord<String, Object, Object> message : claimMessage) {
             consumeAndRecordDeadLetter(totalDeliveryCount, message);
         }
@@ -91,10 +94,13 @@ public class MailDeadLetterScheduler {
 
         try {
             emailMessage = parseEmailStreamMessage(message);
+        } catch (Exception e) {
+            log.info("메시지 파싱에 실패하였습니다.");
+        }
+
+        try {
             mailStreamConsumer.onMessage(convertRecord);
         } catch (Exception e) {
-            emailOutboxRepository.deleteById(emailMessage.getOutboxId());
-
             deadLetterRepository.save(
                     MailDeadLetter.create(
                             e.getMessage(),
@@ -105,7 +111,8 @@ public class MailDeadLetterScheduler {
                             emailMessage.getSubject(),
                             emailMessage.getBody(),
                             emailMessage.getOutboxId(),
-                            totalDeliveryCount
+                            totalDeliveryCount,
+                            emailMessage.getRecipientEmails()
                     ));
         }
     }
@@ -140,22 +147,29 @@ public class MailDeadLetterScheduler {
                         messageId,
                         emailMessage.getSubject(),
                         emailMessage.getBody(),
-                        emailMessage.getOutboxId()
+                        emailMessage.getOutboxId(),
+                        emailMessage.getRecipientEmails()
                 ));
 
-
+                deleteOutbox(emailMessage);
             }
-
-            redisTemplate.opsForStream()
-                    .acknowledge(STREAM_KEY, GROUP_NAME, pendingMessage.getId());
-
-            redisTemplate.opsForStream()
-                    .delete(STREAM_KEY, pendingMessage.getId());
-
-
         } catch (Exception e) {
             log.error("DLQ 처리 중 에러 발생", e);
+        } finally {
+            completeMessageRemove(pendingMessage);
         }
+    }
+
+    private void completeMessageRemove(PendingMessage pendingMessage) {
+        redisTemplate.opsForStream()
+                .acknowledge(STREAM_KEY, GROUP_NAME, pendingMessage.getId());
+
+        redisTemplate.opsForStream()
+                .delete(STREAM_KEY, pendingMessage.getId());
+    }
+
+    private void deleteOutbox(EmailStreamMessage emailMessage) {
+        emailOutboxRepository.deleteById(emailMessage.getOutboxId());
     }
 
     @SneakyThrows

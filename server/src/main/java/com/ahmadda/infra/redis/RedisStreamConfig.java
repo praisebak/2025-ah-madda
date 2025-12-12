@@ -64,7 +64,7 @@ public class RedisStreamConfig {
     ) {
         var options = StreamMessageListenerContainer.StreamMessageListenerContainerOptions
                 .builder()
-                .pollTimeout(Duration.ofSeconds(0))
+                .pollTimeout(Duration.ofSeconds(10))
                 .serializer(new StringRedisSerializer())
                 .errorHandler(t -> {
                     if (t.getMessage() != null && t.getMessage()

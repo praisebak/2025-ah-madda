@@ -9,6 +9,7 @@ public class NoopEmailSender implements EmailSender {
 
     @Override
     public void sendMail(final List<String> recipientEmails, final String subject, final String body) {
+//        throw new RuntimeException("테스트");
         log.info("[Noop Email] recipientEmails: {}, subject: {}, body: {}", recipientEmails, subject, body);
     }
 }

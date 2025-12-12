@@ -9,6 +9,7 @@ import { NewEventPage } from '@/features/Event/New/pages/NewEventPage';
 import { OverviewPage } from '@/features/Event/Overview/pages/OverviewPage';
 import { HomePage } from '@/features/Home/page/HomePage';
 import { InvitePage } from '@/features/Invite/page/InvitePage';
+import { MailDeadLetterListPage } from '@/features/MailDeadLetter/pages/MailDeadLetterListPage';
 import { NewOrganizationPage } from '@/features/Organization/New/pages/NewOrganizationPage';
 import { OrganizationSelectPage } from '@/features/Organization/Select/pages/SelectOrganizationPage';
 
@@ -78,6 +79,16 @@ export const router = createBrowserRouter(
             {
               path: 'edit/:organizationId',
               Component: NewOrganizationPage,
+            },
+          ],
+        },
+        {
+          path: '/admin/mail-dead-letters',
+          Component: ProtectRoute,
+          children: [
+            {
+              index: true,
+              Component: MailDeadLetterListPage,
             },
           ],
         },

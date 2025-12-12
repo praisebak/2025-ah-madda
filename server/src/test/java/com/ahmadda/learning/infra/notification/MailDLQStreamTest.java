@@ -53,7 +53,7 @@ class MailDLQStreamTest {
         Awaitility.await()
                 .untilAsserted(() -> {
                     PendingMessages pending = redisTemplate.opsForStream()
-                            .pending("stream:mail", "group-email", Range.unbounded(), 10);
+                            .pending("stream:mail", "group:mail", Range.unbounded(), 10);
                     assertThat(pending).hasSize(1);
                     assertThat(pending.get(0)
                             .getTotalDeliveryCount()).isEqualTo(1);
@@ -63,7 +63,7 @@ class MailDLQStreamTest {
         scheduler.processPendingMessages();
 
         PendingMessages pendingAfterFirstRun = redisTemplate.opsForStream()
-                .pending("stream:mail", "group-email", Range.unbounded(), 10);
+                .pending("stream:mail", "group:mail", Range.unbounded(), 10);
 
         System.out.println("현재 카운트: " + pendingAfterFirstRun.get(0)
                 .getTotalDeliveryCount());

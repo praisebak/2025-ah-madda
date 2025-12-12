@@ -10,6 +10,8 @@ import org.springframework.data.redis.connection.stream.MapRecord;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.stream.StreamListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 
@@ -36,6 +38,7 @@ public class MailStreamConsumer implements StreamListener<String, MapRecord<Stri
 
     @SneakyThrows
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onMessage(final MapRecord<String, String, String> message) {
         String messageBody = message.getValue()
                 .get("message");
@@ -43,22 +46,23 @@ public class MailStreamConsumer implements StreamListener<String, MapRecord<Stri
         String duplicateCheckKey = emailMessage.getDuplicateKey();
 
         try {
-            if (isAlreadyLocked(duplicateCheckKey)) {
+            if (!isAlreadyLocked(duplicateCheckKey)) {
+                log.info("이미 처리된 알림이어서 생략 : " + duplicateCheckKey);
                 ack(message);
                 return;
             }
 
             emailSender.sendMail(emailMessage.getRecipientEmails(), emailMessage.getSubject(), emailMessage.getBody());
-
-            extendAlreadySentLock(duplicateCheckKey);
-            ack(message);
-            
-            emailOutboxRepository.deleteById(emailMessage.getOutboxId());
         } catch (Exception e) {
             unlock(duplicateCheckKey);
 
+            e.printStackTrace();
             throw e;
         }
+
+        extendAlreadySentLock(duplicateCheckKey);
+        ack(message);
+        emailOutboxRepository.deleteById(emailMessage.getOutboxId());
     }
 
     private void unlock(String duplicateCheckKey) {
@@ -72,7 +76,7 @@ public class MailStreamConsumer implements StreamListener<String, MapRecord<Stri
 
     private boolean isAlreadyLocked(String key) {
         return Boolean.TRUE.equals(redisTemplate.opsForValue()
-                .setIfAbsent(key, "DONE", Duration.ofMinutes(5)));
+                .setIfAbsent(key, "DONE", Duration.ofSeconds(60)));
     }
 
     private void ack(final MapRecord<String, String, String> message) {

@@ -12,7 +12,6 @@ import com.ahmadda.infra.notification.mail.SmtpEmailSender;
 import com.ahmadda.infra.notification.mail.outbox.EmailMessagePublisher;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRecipientRepository;
 import com.ahmadda.infra.notification.mail.outbox.EmailOutboxRepository;
-import com.ahmadda.infra.notification.mail.outbox.EmailOutboxSuccessHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.resilience4j.retry.RetryRegistry;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,20 +60,18 @@ public class MailConfig {
 
     @Bean
     public EmailSender googleSmtpEmailSender(
-            final SmtpProperties smtpProperties,
-            final EmailOutboxSuccessHandler emailOutboxSuccessHandler
+            final SmtpProperties smtpProperties
     ) {
         JavaMailSender sender = createJavaMailSender(smtpProperties.getGoogle());
-        return new SmtpEmailSender(sender, emailOutboxSuccessHandler);
+        return new SmtpEmailSender(sender);
     }
 
     @Bean
     public EmailSender awsSmtpEmailSender(
-            final SmtpProperties smtpProperties,
-            final EmailOutboxSuccessHandler emailOutboxSuccessHandler
+            final SmtpProperties smtpProperties
     ) {
         JavaMailSender sender = createJavaMailSender(smtpProperties.getAws());
-        return new SmtpEmailSender(sender, emailOutboxSuccessHandler);
+        return new SmtpEmailSender(sender);
     }
 
     @Bean

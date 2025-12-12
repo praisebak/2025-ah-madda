@@ -33,7 +33,7 @@ class MailStreamTest {
         String subject = "subject";
         String body = "body";
 
-        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, 1L);
+        emailMessagePublisher.publishMailMessage(recipientEmails, subject, body, 1L, "duplicate-key");
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(5))
